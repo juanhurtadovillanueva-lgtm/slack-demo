@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slack: trabajo, apps y Slackbot en una pantalla</title>
+<meta name="claude:search" content="Réplica interactiva de la interfaz de Slack en una sola pantalla: canal de una cuenta, aplicaciones conectadas (Google Workspace, Microsoft 365, Zoom, Notion, Dropbox, Asana, Jira, ChatGPT, Claude), panel lateral de Slackbot con IA y la vista Hoy con agenda y tareas. Usa datos de ejemplo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--pbg:#ece6ee;--pink:#1d1c1d;--pmuted:#5f5e60;--psurf:#fff;--pline:#ddd3e0;--psel:#3f0e40;--pselink:#fff;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pbg:#150b16;--pink:#f3ecf4;--pmuted:#bfb2c1;--psurf:#20142a;--pline:#3a2a40;--psel:#ecb22e;--pselink:#2a1a00;color-scheme:dark}}
+:root[data-theme="dark"]{--pbg:#150b16;--pink:#f3ecf4;--pmuted:#bfb2c1;--psurf:#20142a;--pline:#3a2a40;--psel:#ecb22e;--pselink:#2a1a00;color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100%;background:var(--pbg);color:var(--pink);font-family:"Lato","Segoe UI",Helvetica,Arial,sans-serif;line-height:1.4}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #36c5f0;outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 14px 18px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:end;margin-bottom:12px}
+h1{margin:0;font-size:clamp(1.45rem,3vw,2.1rem);line-height:1.1;font-weight:900}
+.sub{margin:4px 0 0;color:var(--pmuted)}
+.badge{display:inline-flex;gap:8px;align-items:center;background:var(--psurf);border:1px solid var(--pline);border-radius:999px;padding:7px 14px;font-weight:700;font-size:.9rem}
+.badge i{width:10px;height:10px;border-radius:50%;background:#2eb67d}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.steps button{flex:1 1 200px;text-align:left;border:1px solid var(--pline);background:var(--psurf);border-radius:12px;padding:9px 13px;display:flex;flex-direction:column}
+.steps b{font-size:.98rem}.steps span{font-size:.82rem;color:var(--pmuted)}
+.steps button[aria-selected="true"]{background:var(--psel);border-color:var(--psel);color:var(--pselink)}
+.steps button[aria-selected="true"] span{color:inherit;opacity:.8}
+.fitbox{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 8px 30px #3f0e4026}
+
+/* ===== Réplica ===== */
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.stage{--ink:#1d1c1d;--mut:#616061;--ln:#e6e0e8;width:1280px;height:740px;transform-origin:top left;background:#fff;color:var(--ink);display:grid;grid-template-columns:56px 250px minmax(0,1fr);font-size:15px;position:absolute;top:0;left:0}
+.stage.bot-on{grid-template-columns:56px 250px minmax(0,1fr) 340px}
+.rail{background:#e9e3ec;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0}
+.rail .org{width:34px;height:34px;border-radius:9px;background:#00a1e0;color:#fff;font-weight:900;display:grid;place-items:center;font-size:.8rem;margin-bottom:6px}
+.rail .it{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#3b3a3c}
+.rail .it.on{background:#1d1c1d;color:#fff}
+.rail .face{width:30px;height:30px}
+.side{background:linear-gradient(180deg,#f6f2f7,#faf7fb);padding:12px 10px;overflow:hidden;font-size:15.5px;border-right:1px solid var(--ln)}
+.side .tt{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:21px;margin:2px 4px 12px}
+.side .tt span{display:flex;gap:10px;color:#3b3a3c}
+.side .srch{display:flex;gap:8px;align-items:center;border:1px solid var(--ln);background:#fff;border-radius:8px;padding:6px 10px;color:var(--mut);margin-bottom:12px}
+.side ul{list-style:none;margin:0 0 8px;padding:0}
+.side li{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side li.b{font-weight:900}
+.side li.sel{background:#2a2a2c;color:#fff}
+.side li.mut{color:#8d8a90}
+.side li .bd{margin-left:auto;background:#c01343;color:#fff;border-radius:999px;font-size:.78rem;padding:0 8px;font-weight:700}
+.side li .bd2{margin-left:auto;color:var(--mut);font-size:.85rem}
+.side hr{border:0;border-top:1px solid var(--ln);margin:8px 6px}
+.side .blk{display:none}.side .blk.on{display:block}
+.side .rc li{font-size:14.5px}
+.main{display:flex;flex-direction:column;min-width:0;background:#fff;position:relative}
+.chh{display:flex;align-items:center;gap:10px;padding:10px 18px 0}
+.chh .av{width:34px;height:34px;border-radius:8px;background:#f1d9c7;display:grid;place-items:center;font-weight:900}
+.chh h2{margin:0;font-size:21px;font-weight:900}
+.pillb{display:inline-flex;align-items:center;gap:6px;background:#eaf2fb;color:#1264a3;border-radius:8px;padding:2px 10px;font-weight:700;font-size:.9rem}
+.chh .rt{margin-left:auto;display:flex;gap:18px;align-items:center;color:#3b3a3c}
+.chh .rt span{display:flex;gap:4px;align-items:center}
+.tabsr{display:flex;gap:22px;padding:6px 18px 0;border-bottom:1px solid var(--ln);font-size:15.5px;margin-top:8px}
+.tabsr span{padding:8px 0;color:#454245;display:flex;gap:7px;align-items:center}
+.tabsr span.on{font-weight:900;color:#1d1c1d;border-bottom:3px solid #1d1c1d}
+.scroll{flex:1;overflow:auto;padding:14px 18px}
+.pane[hidden]{display:none}
+.msg{display:flex;gap:12px;margin:0 0 14px}
+.avt{flex:0 0 38px;height:38px;border-radius:8px;color:#fff;font-weight:900;display:grid;place-items:center}
+.who{font-weight:900}.who span{font-weight:400;color:var(--mut);font-size:.8rem;margin-left:6px}
+.msg p{margin:2px 0 6px}
+.msg ul{margin:4px 0 8px;padding-left:22px}.msg li{margin:3px 0}
+.rec{display:flex;gap:12px;align-items:center;border:1px solid var(--ln);border-radius:12px;padding:12px 16px;width:min(520px,100%);margin:6px 0}
+.rec em{font-style:normal;width:46px;height:46px;border-radius:10px;background:#4f55d6;color:#fff;display:grid;place-items:center;flex:none}
+.rec b{font-size:1.1rem}.rec small{display:block;color:var(--mut)}
+.reac{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.reac button,.lnkb{border:1px solid var(--ln);background:#f5f1f6;border-radius:999px;padding:2px 11px;font-size:.88rem}
+.reac button[aria-pressed="true"]{border-color:#1264a3;background:#e3effa}
+.thread{margin:6px 0 0;padding-left:12px;border-left:3px solid var(--ln)}.thread[hidden]{display:none}
+.only{display:flex;gap:8px;align-items:center;color:var(--mut);padding:8px 0 4px 50px;font-size:.92rem;background:#f4f2f5;margin:0 -18px;padding-left:68px}
+.sysm{background:#f4f2f5;margin:0 -18px 8px;padding:2px 18px 10px 18px;display:flex;gap:12px}
+.sysm .bell{width:38px;height:38px;border-radius:8px;background:#e6e1e8;display:grid;place-items:center;color:#4a484b;flex:none}
+.joined{display:flex;gap:12px;align-items:center;color:#454245;font-size:.95rem;margin:6px 0 0}
+.comp{margin:0 18px 14px;border:1px solid #c9c3cc;border-radius:10px;overflow:hidden}
+.comp .tb{background:#f5f1f6;display:flex;gap:18px;padding:7px 14px;color:#6b686d;font-weight:700}
+.comp .in{padding:12px 14px;color:#6b686d}
+.comp .bt{display:flex;gap:16px;padding:6px 14px 10px;color:#4a484b;align-items:center}
+.comp .bt .sp{margin-left:auto}
+.apps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.apps button{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--ln);background:#f5f1f6;border-radius:999px;padding:5px 14px 5px 6px;font-weight:700;font-size:.92rem}
+.apps em{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.8rem;font-weight:900}
+.apps button[aria-pressed="true"]{background:#2a2a2c;color:#fff;border-color:#2a2a2c}
+.appcard{border:1px solid var(--ln);border-radius:12px;padding:14px 16px;background:#faf7fb}
+.appcard h4{margin:0 0 4px;font-size:1.15rem}.appcard p{margin:0 0 10px;color:var(--mut)}
+.fake{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:10px 12px}
+.note{margin-top:14px;font-weight:700;display:flex;gap:8px;align-items:center}.note i{width:10px;height:10px;border-radius:50%;background:#2eb67d}
+
+.botp{display:none;flex-direction:column;min-width:0;background:linear-gradient(180deg,#f2f7fd 0%,#fff 38%,#fdf4f2 100%);border-left:1px solid var(--ln)}
+.stage.bot-on .botp{display:flex}
+.bh{display:flex;align-items:center;gap:10px;padding:12px 16px;font-weight:900;font-size:21px}
+.bh .face{width:34px;height:34px}.bh .rt{margin-left:auto;display:flex;gap:14px;color:#3b3a3c}
+.bb{flex:1;overflow:auto;padding:8px 16px;display:flex;flex-direction:column}
+.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.hero .face{width:84px;height:84px}
+.rpill{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--ln);background:#fff;border-radius:999px;padding:6px 14px;color:#3b3a3c}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.chips button{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:9px 16px;font-weight:700}
+.chips button[aria-pressed="true"]{background:#2a2a2c;color:#fff;border-color:#2a2a2c}
+.chat{display:none}.chat.on{display:block}
+.chat .mm{display:flex;gap:10px;margin-bottom:14px}
+.chat .ans{white-space:pre-line}
+.bin{margin:0 14px 6px;border:1px solid #c9c3cc;border-radius:12px;background:#fff;padding:12px 14px 8px}
+.bin .ph{color:#6b686d;margin-bottom:10px}
+.bin .ic2{display:flex;gap:14px;color:#4a484b;align-items:center}.bin .ic2 .sp{margin-left:auto}
+.cap{text-align:center;color:var(--mut);font-size:.8rem;margin-bottom:10px}
+
+.today{background:linear-gradient(180deg,#dfeefc,#fff 210px)}
+.today .hl{text-align:center;font-size:34px;font-weight:900;padding:26px 20px 18px}
+.tg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;padding:0 24px 20px}
+.sec{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.sec .sq{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none}
+.sec h3{margin:0;font-size:21px;font-weight:900}.sec small{display:block;color:var(--mut);font-size:.9rem}
+.cardw{background:#fff;border:1px solid var(--ln);border-radius:14px;margin-bottom:18px;overflow:hidden}
+.cardw .tabs2{display:flex;gap:22px;padding:12px 18px 0;border-bottom:1px solid var(--ln);font-weight:700}
+.cardw .tabs2 button{border:0;background:none;padding:0 0 10px;color:#454245}
+.cardw .tabs2 button[aria-selected="true"]{color:#1d1c1d;border-bottom:3px solid #1d1c1d;font-weight:900}
+.task{display:flex;gap:12px;align-items:flex-start;padding:10px 18px;border:0;border-bottom:1px solid var(--ln);background:#fff;width:100%;text-align:left}
+.task:last-child{border-bottom:0}
+.task .ck{width:22px;height:22px;border:2px solid #8d8a90;border-radius:50%;flex:none;margin-top:1px;display:grid;place-items:center;color:#fff}
+.task[aria-pressed="true"] .ck{background:#2eb67d;border-color:#2eb67d}
+.task[aria-pressed="true"] .t{text-decoration:line-through;color:var(--mut)}
+.task small{display:block;color:var(--mut)}
+.agenda .nx{display:flex;justify-content:space-between;align-items:center;font-weight:900}
+.agenda .eta{background:#e3effa;color:#1264a3;border-radius:6px;padding:1px 9px;font-size:.85rem}
+.agenda h4{margin:6px 0 2px;font-size:1.1rem}
+.agenda p{margin:4px 0 6px;color:#454245}
+.prep{display:inline-flex;align-items:center;gap:8px;border:1px solid #c9c3cc;border-radius:10px;padding:7px 14px;background:#fff;font-weight:700;margin:8px 0}
+.prepout{background:#faf7fb;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:6px 0 10px;white-space:pre-line;display:none}
+.prepout.on{display:block}
+.slots{margin-top:8px;position:relative}
+.slots div{display:flex;gap:12px;color:var(--mut);border-top:1px solid var(--ln);height:40px;font-size:.88rem;padding-top:2px}
+.slots .now{position:absolute;left:44px;right:0;top:48px;border-top:2px solid #e01e5a;height:0}
+.mnav{display:none}
+.mtop{display:none}
+
+@media (max-width:699px){
+ .fitbox{box-shadow:none;border-radius:16px}
+ .stage{position:relative;width:100%;height:auto;display:block!important;transform:none!important}
+ .rail,.side{display:none}
+ .mtop{display:block;background:#3f0e40;color:#fff;padding:12px 14px 10px}
+ .mtop b{font-size:1.1rem}
+ .mtop .row{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
+ .mtop .row span{flex:none;background:#ffffff26;border-radius:999px;padding:3px 12px;font-size:.85rem}
+ .mtop .row span.on{background:#fff;color:#3f0e40;font-weight:700}
+ .main{min-height:360px}
+ .chh .rt{display:none}
+ .tabsr{overflow-x:auto;white-space:nowrap}
+ .stage.bot-on .botp{border-left:0;border-top:1px solid var(--ln);min-height:380px}
+ .tg{grid-template-columns:1fr;padding:0 14px 16px}
+ .today .hl{font-size:24px;padding:18px 14px 12px}
+ .mnav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ln);background:#fff}
+ .mnav button{background:none;border:0;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.78rem;color:var(--mut)}
+ .mnav button b{font-size:1.25rem;line-height:1}
+ .mnav button[aria-current="true"]{color:#1d1c1d;font-weight:900}
+ .steps{display:grid;grid-template-columns:1fr 1fr;gap:6px}.steps span{display:none}
+ .scroll{max-height:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></symbol>
+ <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></symbol>
+ <symbol id="i-head" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></symbol>
+ <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l10 2-10 2z"/></symbol>
+ <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+ <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/></symbol>
+ <symbol id="i-bld" viewBox="0 0 24 24"><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3"/></symbol>
+ <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
+ <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
+ <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7 6.5 19.6l1.2-6L3.2 9.4l6.1-.8z"/></symbol>
+ <symbol id="face" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="18" fill="#fff"/><path d="M2 20a18 18 0 0 1 18-18h12v30H2z" fill="#36c5f0"/><path d="M32 2h12a18 18 0 0 1 18 18v12H32z" fill="#2eb67d"/><path d="M2 32h30v30H20A18 18 0 0 1 2 44z" fill="#e01e5a"/><path d="M32 32h30v12a18 18 0 0 1-18 18H32z" fill="#ecb22e"/><circle cx="22" cy="30" r="6" fill="#fff"/><circle cx="42" cy="30" r="6" fill="#fff"/><circle cx="23" cy="31" r="3" fill="#3f0e40"/><circle cx="43" cy="31" r="3" fill="#3f0e40"/><path d="M24 42q8 6 16 0" stroke="#3f0e40" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="wrap">
+<header>
+  <div><h1>Slack: trabajo, apps y Slackbot en una pantalla</h1>
+  <p class="sub">Haz clic en cada paso y en los elementos. Todo son datos de ejemplo.</p></div>
+  <div class="badge"><i></i>Funciona sin Salesforce</div>
+</header>
+<div class="steps" role="tablist" aria-label="Recorrido">
+  <button role="tab" aria-selected="true" data-tab="s1"><b>1. Trabaja en equipo</b><span>Canales, hilos y archivos</span></button>
+  <button role="tab" aria-selected="false" data-tab="s2"><b>2. Conecta tus apps</b><span>Las que ya usas</span></button>
+  <button role="tab" aria-selected="false" data-tab="s3"><b>3. Pregúntale a Slackbot</b><span>IA junto a tu trabajo</span></button>
+  <button role="tab" aria-selected="false" data-tab="s4"><b>4. Tu día en Hoy</b><span>Agenda y prioridades</span></button>
+</div>
+
+<div class="fitbox" id="fit">
+<div class="stage" id="stage">
+  <div class="mtop"><b>Tu empresa</b><div class="row"><span>Sin leer</span><span class="on"># Acme</span><span># Distribuidora Norte</span><span>Hilos (2)</span></div></div>
+
+  <nav class="rail" aria-hidden="true">
+    <div class="org">TE</div>
+    <div class="it"><svg class="face"><use href="#face"/></svg></div>
+    <div class="it on"><svg class="ic"><use href="#i-home"/></svg></div>
+    <div class="it"><svg class="ic"><use href="#i-chat"/></svg></div>
+    <div class="it"><svg class="ic"><use href="#i-bell"/></svg></div>
+    <div class="it"><svg class="ic"><use href="#i-file"/></svg></div>
+    <div class="it"><svg class="ic"><use href="#i-plus"/></svg></div>
+  </nav>
+
+  <aside class="side" aria-label="Barra lateral de ejemplo">
+    <div class="blk on" id="sb-home">
+      <div class="tt">Tu empresa ⌄ <span><svg class="ic"><use href="#i-dots"/></svg><svg class="ic"><use href="#i-edit"/></svg></span></div>
+      <div class="srch"><svg class="ic"><use href="#i-search"/></svg>Buscar una conversación…</div>
+      <ul>
+        <li class="b"><svg class="ic"><use href="#i-file"/></svg>Sin leer</li>
+        <li class="b"><svg class="ic"><use href="#i-chat"/></svg>Hilos de tus conversaciones<span class="bd">2</span></li>
+        <li><svg class="ic"><use href="#i-head"/></svg>Juntas</li>
+        <li><svg class="ic"><use href="#i-bolt"/></svg>Síntesis</li>
+        <li><svg class="ic"><use href="#i-send"/></svg>Borradores y enviados<span class="bd2">75</span></li>
+        <li><svg class="ic"><use href="#i-star"/></svg>Guardados</li>
+        <li><svg class="ic"><use href="#i-users"/></svg>Directorios</li>
+      </ul><hr>
+      <ul>
+        <li class="b"><svg class="ic"><use href="#i-star"/></svg>Favoritos</li>
+        <li><svg class="ic"><use href="#i-chat"/></svg>Mensajes directos</li>
+        <li class="b"><svg class="ic"><use href="#i-bld"/></svg>Canales con clientes</li>
+      </ul>
+      <ul>
+        <li class="b"># Distribuidora Norte<span class="bd">1</span></li>
+        <li class="sel"># Acme</li>
+        <li># Retail Sur</li>
+        <li># Hotel Costa</li>
+        <li># Constructora Andes</li>
+        <li># Grupo Occidente</li>
+      </ul>
+    </div>
+    <div class="blk" id="sb-bot">
+      <div class="tt">Slackbot <span><svg class="ic"><use href="#i-close"/></svg></span></div>
+      <ul>
+        <li><svg class="ic"><use href="#i-edit"/></svg>Nuevo mensaje</li>
+        <li class="sel"><svg class="ic"><use href="#i-clock"/></svg>Hoy</li>
+        <li><svg class="ic"><use href="#i-search"/></svg>Artefactos</li>
+        <li><svg class="ic"><use href="#i-file"/></svg>Habilidades</li>
+        <li><svg class="ic"><use href="#i-bolt"/></svg>Tareas</li>
+        <li><svg class="ic"><use href="#i-plug"/></svg>Aplicaciones</li>
+      </ul><hr>
+      <ul class="rc"><li class="b">⏷ Favoritos</li><li>Revisión de pipeline</li><li>Cuenta Acme</li><li>Prospección</li></ul>
+      <ul class="rc"><li class="b">⏷ Recientes</li><li class="b">Resumen semanal del equipo</li><li>Borrador para Distribuidora Norte</li><li>Traducción del mensaje a cliente</li><li>Actualización de la propuesta Acme</li><li>Agenda de la reunión del jueves</li></ul>
+    </div>
+  </aside>
+
+  <section class="main">
+    <div class="chh" id="chh">
+      <div class="av">A</div><h2 id="ttl"># Acme</h2><span class="pillb" id="pl"><svg class="ic" style="width:16px;height:16px"><use href="#i-bld"/></svg>Cuenta</span>
+      <div class="rt"><span><svg class="ic"><use href="#i-users"/></svg>9</span><span><svg class="ic"><use href="#i-plug"/></svg>4</span><svg class="ic"><use href="#i-head"/></svg><svg class="ic"><use href="#i-bell"/></svg><svg class="ic"><use href="#i-search"/></svg><svg class="ic"><use href="#i-dots"/></svg></div>
+    </div>
+    <div class="tabsr" id="tabsr"><span class="on">● Mensajes</span><span>Detalles de Cuenta</span><span>Resumen</span><span>Conversaciones relacionadas</span><span>Más ⌄</span><span>+</span></div>
+
+    <div class="scroll pane" id="ch">
+      <div class="msg"><div class="avt" style="background:#e01e5a">AT</div><div>
+        <div class="who">Ana Torres<span>10:02</span></div>
+        <p>Equipo, les comparto el estado de la cuenta Acme:</p>
+        <ul>
+          <li><b>Decisión pendiente:</b> ya tienen las propuestas y están definiendo los siguientes pasos.</li>
+          <li><b>Calendario de implementación:</b> según el plan, terminaría a fines de abril.</li>
+          <li><b>Riesgo principal:</b> compras todavía no aprueba las cifras.</li>
+        </ul>
+        <p>Les aviso cualquier avance. Gracias.</p>
+        <div class="rec"><em><svg class="ic"><use href="#i-bld"/></svg></em><div><b>Acme</b><small>Cuenta · Aplicación conectada</small></div></div>
+        <div class="reac"><button type="button" data-react>👍 <span>2</span></button><button type="button" data-react>✅ <span>1</span></button><button type="button" class="lnkb" id="ot">Ver hilo (2)</button></div>
+        <div class="thread" id="th" hidden>
+          <div class="msg" style="margin-bottom:8px"><div class="avt" style="background:#2eb67d">CR</div><div><div class="who">Carlos Ruiz<span>10:05</span></div><p>Yo reviso la fecha de entrega hoy.</p></div></div>
+          <div class="msg" style="margin:0"><div class="avt" style="background:#ecb22e;color:#2a1a00">LM</div><div><div class="who">Laura Mena<span>10:11</span></div><p>Y yo valido las cifras de compras.</p></div></div>
+        </div>
+      </div></div>
+      <div class="only"><svg class="ic" style="width:16px;height:16px"><use href="#i-eye"/></svg>Solo tú puedes ver esto</div>
+      <div class="sysm"><div class="bell"><svg class="ic"><use href="#i-bell"/></svg></div><div><div class="who">Slack<span>13:44</span></div><div>¡Bien! Se agregó a <span class="pillb" style="padding:0 6px">@Carlos Ruiz</span> al canal.</div></div></div>
+      <div class="joined"><svg class="ic"><use href="#i-users"/></svg>Carlos Ruiz se agregó a Acme por decisión de Ana Torres. 13:44</div>
+    </div>
+
+    <div class="scroll pane" id="ap" hidden>
+      <div class="apps" id="apps"></div>
+      <div class="appcard" id="ac" aria-live="polite"></div>
+      <div class="note"><i></i>No necesitas ser cliente de Salesforce. Slack se conecta con lo que tu equipo ya usa.</div>
+    </div>
+
+    <div class="scroll pane today" id="td" hidden style="padding:0">
+      <div class="hl">Estírate un poco y reenfócate.</div>
+      <div class="tg">
+        <div>
+          <div class="sec"><div class="sq" style="background:#f0e3f6"><svg style="width:26px;height:26px"><use href="#face"/></svg></div><div><h3>En qué enfocarte hoy</h3><small>Resumen generado con tus conversaciones y tareas.</small></div></div>
+          <div class="cardw">
+            <button type="button" class="task" aria-pressed="false"><span class="ck"><svg class="ic" style="width:14px;height:14px"><use href="#i-check"/></svg></span><span class="t">Responder a Ana sobre la cuenta Acme<small>Te mencionó en 2 mensajes</small></span></button>
+            <button type="button" class="task" aria-pressed="false"><span class="ck"><svg class="ic" style="width:14px;height:14px"><use href="#i-check"/></svg></span><span class="t">Confirmar la fecha de entrega con Carlos<small>Pendiente en # Acme</small></span></button>
+            <button type="button" class="task" aria-pressed="false"><span class="ck"><svg class="ic" style="width:14px;height:14px"><use href="#i-check"/></svg></span><span class="t">Preparar el resumen semanal del equipo<small>Slackbot puede dejarte un borrador</small></span></button>
+          </div>
+          <div class="sec"><div class="sq" style="background:#dff3e8;color:#1a7f4f"><svg class="ic"><use href="#i-check"/></svg></div><div><h3>Tareas pendientes</h3><small>Mensajes y tareas que requieren tu atención.</small></div></div>
+          <div class="cardw">
+            <div class="tabs2" role="tablist"><button type="button" role="tab" aria-selected="true" data-t2="a">Sugerencia de IA</button><button type="button" role="tab" aria-selected="false" data-t2="b">Agregadas por ti</button></div>
+            <div id="t2a">
+              <button type="button" class="task" aria-pressed="false"><span class="ck"><svg class="ic" style="width:14px;height:14px"><use href="#i-check"/></svg></span><span class="t">Aprobar cifras de compras<small>Vence el jueves · de # Acme</small></span></button>
+              <button type="button" class="task" aria-pressed="false"><span class="ck"><svg class="ic" style="width:14px;height:14px"><use href="#i-check"/></svg></span><span class="t">Actualizar el plan de implementación<small>Mencionado por Laura Mena</small></span></button>
+            </div>
+            <div id="t2b" hidden><div class="task" style="color:#6b686d"><svg class="ic"><use href="#i-plus"/></svg>¿Cuáles son tus tareas pendientes?</div></div>
+          </div>
+        </div>
+        <div class="agenda">
+          <div class="sec"><div class="sq" style="background:#e3effa;color:#1264a3"><svg class="ic"><use href="#i-cal"/></svg></div><div><h3>Agenda <span class="pillb" style="font-size:.75rem;padding:0 8px;vertical-align:middle">Beta</span></h3></div></div>
+          <div class="nx"><span>Siguiente</span><span class="eta">En 4 h</span></div>
+          <h4>Revisión de la propuesta Acme</h4>
+          <p>16:00 a 16:30 · Zoom<br>Revisamos cifras, fechas y siguientes pasos con el cliente.</p>
+          <button type="button" class="prep" id="prep"><svg style="width:20px;height:20px"><use href="#face"/></svg>Preparación ⌄</button>
+          <div class="prepout" id="prepout" aria-live="polite"></div>
+          <div class="nx" style="margin-top:10px"><span>Tu día</span><span style="color:var(--mut);font-weight:400">1 reunión</span></div>
+          <div class="slots"><div>15:00</div><div>16:00</div><div>17:00</div><div>18:00</div><span class="now"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="comp" id="comp">
+      <div class="tb"><span>B</span><span style="font-style:italic">I</span><span style="text-decoration:underline">U</span><span style="text-decoration:line-through">S</span><span>¶</span><span>🔗</span><span>1.</span><span>•</span></div>
+      <div class="in">Enviar un mensaje a # Acme</div>
+      <div class="bt"><svg class="ic"><use href="#i-plus"/></svg><span>Aa</span><span>☺</span><span>@</span><span class="sp"></span><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-send"/></svg></div>
+    </div>
+  </section>
+
+  <aside class="botp" aria-label="Panel de Slackbot">
+    <div class="bh"><svg class="face"><use href="#face"/></svg>Slackbot<span class="rt"><svg class="ic"><use href="#i-edit"/></svg><svg class="ic"><use href="#i-clock"/></svg><svg class="ic"><use href="#i-dots"/></svg><button type="button" id="closeBot" aria-label="Cerrar panel" style="border:0;background:none;padding:0"><svg class="ic"><use href="#i-close"/></svg></button></span></div>
+    <div class="bb">
+      <div class="hero" id="hero">
+        <svg class="face"><use href="#face"/></svg>
+        <span class="rpill"><svg class="ic" style="width:18px;height:18px"><use href="#i-eye"/></svg>Leyendo en conjunto en Acme <svg class="ic" style="width:16px;height:16px"><use href="#i-close"/></svg></span>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+    </div>
+    <div class="bin"><div class="ph">Haz una pregunta acerca de Acme o de cualquier otra cosa…</div><div class="ic2"><svg class="ic"><use href="#i-plus"/></svg><span>Aa</span><svg class="ic"><use href="#i-plug"/></svg><span class="sp"></span><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-send"/></svg></div></div>
+    <div class="cap">Slackbot es una IA y puede cometer errores.</div>
+  </aside>
+
+  <nav class="mnav" aria-label="Navegación">
+    <button type="button" data-go="s1" aria-current="true"><b>🏠</b>Inicio</button>
+    <button type="button" data-go="s2" aria-current="false"><b>🔌</b>Apps</button>
+    <button type="button" data-go="s3" aria-current="false"><b>🤖</b>Slackbot</button>
+    <button type="button" data-go="s4" aria-current="false"><b>☀️</b>Hoy</button>
+  </nav>
+</div>
+</div>
+
+<p style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--pmuted);font-size:.85rem;margin:12px 0 0">
+  <span>Ilustración con datos de ejemplo. Las marcas pertenecen a sus propietarios.</span>
+  <span style="font-weight:900;color:var(--pink)">¿Lo vemos con tu equipo? Responde el correo y agendamos 20 minutos.</span>
+</p>
+</div>
+
+<script>
+(function(){
+  var stage=document.getElementById('stage'),fit=document.getElementById('fit');
+  function scale(){
+    if(window.innerWidth<700){stage.style.transform='';fit.style.height='';return;}
+    var s=Math.min(1,fit.clientWidth/1280);
+    stage.style.transform='scale('+s+')';fit.style.height=(740*s)+'px';
+  }
+  window.addEventListener('resize',scale);
+
+  var tabs=document.querySelectorAll('[data-tab]'),nav=document.querySelectorAll('[data-go]');
+  function pane(id){['ch','ap','td'].forEach(function(p){document.getElementById(p).hidden=(p!==id)});}
+  function show(s){
+    tabs.forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.tab===s))});
+    nav.forEach(function(b){b.setAttribute('aria-current',String(b.dataset.go===s))});
+    var isToday=(s==='s4'),isApps=(s==='s2');
+    stage.classList.toggle('bot-on',s==='s3');
+    document.getElementById('sb-home').classList.toggle('on',!isToday);
+    document.getElementById('sb-bot').classList.toggle('on',isToday);
+    pane(isToday?'td':isApps?'ap':'ch');
+    document.getElementById('comp').style.display=(s==='s1'||s==='s3')?'block':'none';
+    document.getElementById('tabsr').style.display=(s==='s1'||s==='s3')?'flex':'none';
+    document.getElementById('pl').style.display=(s==='s1'||s==='s3')?'inline-flex':'none';
+    document.getElementById('chh').firstElementChild.textContent=isToday?'☀':isApps?'🔌':'A';
+    document.getElementById('ttl').textContent=isToday?'Hoy':isApps?'Aplicaciones':'# Acme';
+  }
+  tabs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.tab)})});
+  nav.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.go)})});
+  document.getElementById('closeBot').addEventListener('click',function(){show('s1')});
+
+  document.querySelectorAll('[data-react]').forEach(function(b){b.addEventListener('click',function(){
+    var on=b.getAttribute('aria-pressed')==='true',s=b.querySelector('span');
+    b.setAttribute('aria-pressed',String(!on));s.textContent=String(parseInt(s.textContent,10)+(on?-1:1));});});
+  var th=document.getElementById('th'),ot=document.getElementById('ot');
+  ot.addEventListener('click',function(){th.hidden=!th.hidden;ot.textContent=th.hidden?'Ver hilo (2)':'Ocultar hilo';});
+  document.querySelectorAll('.task[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){
+    t.setAttribute('aria-pressed',String(t.getAttribute('aria-pressed')!=='true'));});});
+  document.querySelectorAll('[data-t2]').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('[data-t2]').forEach(function(x){x.setAttribute('aria-selected',String(x===b))});
+    document.getElementById('t2a').hidden=(b.dataset.t2!=='a');document.getElementById('t2b').hidden=(b.dataset.t2!=='b');});});
+
+  var po=document.getElementById('prepout'),pt=null;
+  document.getElementById('prep').addEventListener('click',function(){
+    if(pt)clearInterval(pt);
+    var t='Contexto para tu reunión:\n• Ana reportó que compras aún no aprueba las cifras.\n• Carlos confirma la fecha de entrega hoy.\n• Sugerencia: abre con el calendario de implementación y cierra con la decisión pendiente.';
+    po.classList.add('on');po.textContent='';var n=0;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){po.textContent=t;return;}
+    pt=setInterval(function(){n+=3;po.textContent=t.slice(0,n);if(n>=t.length){clearInterval(pt);po.textContent=t;}},16);});
+
+  var apps=[
+   {n:'Google Workspace',c:'#4285f4',l:'G',d:'Comparte archivos de Drive, agenda en Calendar y recibe avisos de Gmail sin salir de Slack.',m:'Propuesta_Acme_v3 (Google Docs) · Ana Torres la editó hace 5 min'},
+   {n:'Microsoft 365',c:'#d83b01',l:'M',d:'Abre archivos de OneDrive y SharePoint y responde invitaciones de Outlook desde el canal.',m:'Plan_Q1.docx (SharePoint) · Permisos respetados'},
+   {n:'Zoom',c:'#2d8cff',l:'Z',d:'Inicia una videollamada desde cualquier conversación.',m:'Revisión de propuesta Acme · Zoom · Unirse ahora'},
+   {n:'Notion',c:'#333333',l:'N',d:'Previsualiza páginas de Notion y consulta documentos del equipo.',m:'Guía de implementación (Notion) · Actualizada ayer'},
+   {n:'Dropbox',c:'#0061ff',l:'D',d:'Comparte carpetas y archivos con vista previa en el canal.',m:'Fotos_producto.zip (Dropbox) · 48 MB'},
+   {n:'Asana',c:'#f06a6a',l:'A',d:'Crea tareas desde un mensaje y recibe avisos cuando cambian de estado.',m:'Tarea creada: Validar cifras de compras · Laura Mena · Vence el jueves'},
+   {n:'Jira',c:'#0052cc',l:'J',d:'Consulta, crea y actualiza tickets sin cambiar de pestaña.',m:'PROY-142 · En revisión · Asignado a Carlos Ruiz'},
+   {n:'ChatGPT',c:'#10a37f',l:'C',d:'Consulta a tu asistente de IA dentro de Slack y comparte la respuesta con el equipo.',m:'Resumen generado y compartido en # Acme'},
+   {n:'Claude',c:'#c96442',l:'C',d:'Pídele a Claude que analice, resuma o redacte con el contexto de tus conversaciones.',m:'Borrador de comunicado listo para revisión del equipo'},
+   {n:'Salesforce (opcional)',c:'#00a1e0',l:'S',d:'Si algún día usas Salesforce, también se conecta. No es necesario para usar Slack.',m:'Registro de la cuenta compartido en el canal de ventas'}];
+  var aw=document.getElementById('apps'),ac=document.getElementById('ac');
+  function pick(i){
+    aw.querySelectorAll('button').forEach(function(b,j){b.setAttribute('aria-pressed',String(i===j))});
+    var a=apps[i];ac.textContent='';
+    var h=document.createElement('h4');h.textContent=a.n+' en Slack';
+    var p=document.createElement('p');p.textContent=a.d;
+    var f=document.createElement('div');f.className='fake';f.textContent=a.m;
+    ac.appendChild(h);ac.appendChild(p);ac.appendChild(f);}
+  apps.forEach(function(a,i){
+    var b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');
+    var e=document.createElement('em');e.style.background=a.c;e.textContent=a.l;
+    b.appendChild(e);b.appendChild(document.createTextNode(a.n));
+    b.addEventListener('click',function(){pick(i)});aw.appendChild(b);});
+  pick(0);
+
+  var qs=[
+   {q:'Ponme al corriente',a:'Resumen de # Acme:\n• Ana reporta que ya tienen las propuestas y definen los siguientes pasos.\n• La implementación terminaría a fines de abril.\n• Riesgo: compras todavía no aprueba las cifras.\n\n¿Creo una tarea en Asana para validar las cifras?'},
+   {q:'¿Hay algo que debería ver?',a:'Dos cosas requieren tu atención:\n1. Ana te mencionó en dos mensajes sobre la cuenta.\n2. La tarea “Validar cifras de compras” vence el jueves.\n\n¿Quieres que responda a Ana con un borrador en tu tono?'},
+   {q:'¿Cómo va todo?',a:'Avance de la cuenta:\n• Propuesta: entregada, en revisión.\n• Compras: validando cifras.\n• Entrega: fecha por confirmar.\n\nTodo va en tiempo; el único riesgo es la aprobación de compras.'}];
+  var cw=document.getElementById('chips'),chat=document.getElementById('chat'),hero=document.getElementById('hero'),tm=null;
+  function run(i){
+    if(tm)clearInterval(tm);
+    cw.querySelectorAll('button').forEach(function(b,j){b.setAttribute('aria-pressed',String(i===j))});
+    hero.style.display='none';chat.className='chat on';chat.textContent='';
+    function row(av,bg,name,txt,cls){
+      var m=document.createElement('div');m.className='mm';
+      var a=document.createElement('div');a.className='avt';a.style.background=bg;a.textContent=av;
+      var c=document.createElement('div');var w=document.createElement('div');w.className='who';w.textContent=name;
+      var t=document.createElement('div');t.className=cls||'';t.textContent=txt;
+      c.appendChild(w);c.appendChild(t);m.appendChild(a);m.appendChild(c);chat.appendChild(m);return t;}
+    row('TÚ','#e01e5a','Tú',qs[i].q);
+    var s=row('SB','#2eb67d','Slackbot','Slackbot está buscando mensajes…','ans');
+    var red=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function(){
+      var t=qs[i].a,n=0;
+      if(red){s.textContent=t;return;}
+      s.textContent='';
+      tm=setInterval(function(){n+=3;s.textContent=t.slice(0,n);if(n>=t.length){clearInterval(tm);s.textContent=t;}},16);
+    },red?0:600);
+  }
+  qs.forEach(function(x,i){var b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');b.textContent=x.q;b.addEventListener('click',function(){run(i)});cw.appendChild(b);});
+  show('s1');scale();
+})();
+</script>
+</body>
+</html>
